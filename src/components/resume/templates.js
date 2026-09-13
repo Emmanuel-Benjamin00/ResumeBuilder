@@ -22,6 +22,11 @@ export const TEMPLATES = [
     label: "Executive",
     hint: "Caps header, gray pill sections",
   },
+  {
+    id: "leader",
+    label: "Leader",
+    hint: "Lato, spaced-caps headings, gray rules",
+  },
 ];
 
 const VALID = new Set(TEMPLATES.map((t) => t.id));

@@ -16,7 +16,10 @@ import {
   isFilled,
   enabled,
   resolveSummary,
+  sectionTitle,
   splitLines,
+  dotList,
+  pipeList,
   SUBHEADING_RE,
   PASTED_MARKER_RE,
   emphasisStyle,
@@ -175,6 +178,13 @@ function makeStyles(s) {
     },
     linkLabel: { fontFamily: "Helvetica-Bold", fontSize: base },
     linkUrl: { color: C.link, textDecoration: "underline", fontSize: base },
+    // No flex here: inside a column View, flex: 1 collapses the line's height
+    // and the first bullet draws over the title.
+    projectTitle: {
+      fontFamily: "Helvetica-Bold",
+      fontSize: base + 0.5,
+      color: C.text,
+    },
     projectTech: { fontFamily: "Helvetica-Oblique", fontSize: base },
     fieldRow: {
       flexDirection: "row",
@@ -369,6 +379,7 @@ function renderFields(fields, item, styles) {
 export default function ExecutiveTemplate({ data }) {
   const {
     personal = {},
+    competencies: allCompetencies,
     skills: allSkills,
     experience: allExperience,
     projects: allProjects,
@@ -382,6 +393,9 @@ export default function ExecutiveTemplate({ data }) {
   const styles = makeStyles(settings);
   const summary = resolveSummary(data);
 
+  const competencies = (allCompetencies || [])
+    .filter(enabled)
+    .map((r) => ({ ...r, value: dotList(r.value) }));
   const skills = (allSkills || []).filter(enabled);
   const experience = (allExperience || []).filter(enabled);
   const projects = (allProjects || []).filter(enabled);
@@ -393,18 +407,11 @@ export default function ExecutiveTemplate({ data }) {
     isFilled(personal.github) ||
     isFilled(personal.website);
 
-  const nodes = {
-    summary: isFilled(summary) ? (
+  const labelBlock = (title, rows) =>
+    rows.some((s) => isFilled(s.value)) ? (
       <>
-        <PillHeading title="Summary" />
-        <Text style={styles.summary}>{summary}</Text>
-      </>
-    ) : null,
-
-    skills: skills.some((s) => isFilled(s.value)) ? (
-      <>
-        <PillHeading title="Technical Skills" />
-        {skills
+        <PillHeading title={title} />
+        {rows
           .filter((s) => isFilled(s.value))
           .map((s, i) =>
             isFilled(s.label) ? (
@@ -417,13 +424,24 @@ export default function ExecutiveTemplate({ data }) {
             )
           )}
       </>
+    ) : null;
+
+  const nodes = {
+    summary: isFilled(summary) ? (
+      <>
+        <PillHeading title={sectionTitle(data, "summary", "Summary")} />
+        <Text style={styles.summary}>{summary}</Text>
+      </>
     ) : null,
+
+    competencies: labelBlock(sectionTitle(data, "competencies", "Core Competencies"), competencies),
+    skills: labelBlock(sectionTitle(data, "skills", "Technical Skills"), skills),
 
     experience: experience.some(
       (e) => isFilled(e.company) || isFilled(e.role) || splitLines(e.bullets).length
     ) ? (
       <>
-        <PillHeading title="Professional Experience" />
+        <PillHeading title={sectionTitle(data, "experience", "Professional Experience")} />
         {experience.map((e, i) => {
           const bullets = splitLines(e.bullets);
           if (!isFilled(e.company) && !isFilled(e.role) && !bullets.length)
@@ -453,14 +471,14 @@ export default function ExecutiveTemplate({ data }) {
       (p) => isFilled(p.name) || splitLines(p.bullets).length
     ) ? (
       <>
-        <PillHeading title="Projects" />
+        <PillHeading title={sectionTitle(data, "projects", "Projects")} />
         {projects.map((p, i) => {
           const bullets = splitLines(p.bullets);
           if (!isFilled(p.name) && !bullets.length) return null;
           return (
             <View key={i} style={styles.entry}>
               <View wrap={false} minPresenceAhead={40}>
-                <Text style={styles.entryTitle}>
+                <Text style={styles.projectTitle}>
                   {p.name}
                   {isFilled(p.tech) ? (
                     <Text style={styles.projectTech}>{`  |  ${p.tech}`}</Text>
@@ -478,7 +496,7 @@ export default function ExecutiveTemplate({ data }) {
       (e) => isFilled(e.school) || isFilled(e.degree)
     ) ? (
       <>
-        <PillHeading title="Education" />
+        <PillHeading title={sectionTitle(data, "education", "Education")} />
         {education.map((e, i) => {
           if (!isFilled(e.school) && !isFilled(e.degree)) return null;
           return (
@@ -503,7 +521,7 @@ export default function ExecutiveTemplate({ data }) {
 
     certifications: certifications.filter((c) => isFilled(c.text)).length > 0 ? (
       <>
-        <PillHeading title="Certifications" />
+        <PillHeading title={sectionTitle(data, "certifications", "Certifications")} />
         {certifications
           .filter((c) => isFilled(c.text))
           .map((c, i) => (
@@ -539,7 +557,7 @@ export default function ExecutiveTemplate({ data }) {
             </Text>
             {isFilled(personal.title) ? (
               <Text style={styles.jobTitle}>
-                {String(personal.title).toUpperCase()}
+                {pipeList(personal.title).toUpperCase()}
               </Text>
             ) : null}
             <HeaderContact personal={personal} />

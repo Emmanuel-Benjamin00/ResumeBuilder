@@ -1371,3 +1371,8 @@
   border: 1px solid var(--border);
   border-radius: 8px;
 }
+
+/* Section heading rename field at the top of a builder card */
+.rb-heading-input {
+  margin-bottom: 14px;
+}

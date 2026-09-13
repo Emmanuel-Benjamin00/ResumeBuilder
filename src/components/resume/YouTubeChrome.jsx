@@ -46,6 +46,7 @@ function contentStat(r) {
   const p = r.personal || {};
   if (Object.values(p).some((v) => v && String(v).trim())) n++;
   if ((r.summaries || []).some((s) => s.text && s.text.trim())) n++;
+  if ((r.competencies || []).some((s) => (s.value || s.label || "").trim())) n++;
   if ((r.skills || []).some((s) => (s.value || s.label || "").trim())) n++;
   if ((r.experience || []).some((e) => e.company || e.role || e.bullets)) n++;
   if ((r.projects || []).some((x) => x.name || x.bullets)) n++;

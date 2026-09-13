@@ -22,6 +22,13 @@ export const personalShape = PropTypes.shape({
 
 export const enabled = (item) => !item || !item.disabled;
 
+/* Heading for a built-in section: the user's own name for it when set,
+ * otherwise the template's default wording. */
+export function sectionTitle(data, key, fallback) {
+  const custom = data.sectionTitles && data.sectionTitles[key];
+  return isFilled(custom) ? String(custom).trim() : fallback;
+}
+
 export function resolveSummary(data) {
   if (Array.isArray(data.summaries)) {
     const sel =
@@ -65,6 +72,30 @@ export function splitLines(text) {
     .filter(Boolean);
 }
 
+/* Split on commas that sit outside brackets, so "Full-Stack (Python, React)"
+ * stays one part. Text with no commas comes back as a single part. */
+function splitTopLevel(text) {
+  const parts = [];
+  let depth = 0;
+  let cur = "";
+  for (const ch of String(text || "")) {
+    if ("([{".includes(ch)) depth++;
+    else if (")]}".includes(ch)) depth = Math.max(0, depth - 1);
+    if (ch === "," && depth === 0) {
+      parts.push(cur);
+      cur = "";
+    } else cur += ch;
+  }
+  parts.push(cur);
+  return parts.map((t) => t.trim()).filter(Boolean);
+}
+
+/* "A, B, C" → "A · B · C" (Core Competencies). */
+export const dotList = (text) => splitTopLevel(text).join(" · ");
+
+/* "A, B, C" → "A  |  B  |  C" (job title under the name). */
+export const pipeList = (text) => splitTopLevel(text).join("  |  ");
+
 export const SUBHEADING_RE = /^#+\s*/;
 export const PASTED_MARKER_RE = /^[•·▪◦*-]\s+/;
 
@@ -90,9 +121,20 @@ export function Bullet({ children }) {
 
 export function SubHeading({ children }) {
   const styles = useStyles();
+  // Templates that style `subHeadingMeta` split "Name · details" so the
+  // name stands out and the details (e.g. a tech stack) sit back.
+  const text = String(children);
+  const cut = styles.subHeadingMeta ? text.indexOf(" · ") : -1;
   return (
     <Text style={styles.subHeading} minPresenceAhead={36}>
-      {children}
+      {cut > 0 ? (
+        <>
+          {text.slice(0, cut)}
+          <Text style={styles.subHeadingMeta}>{text.slice(cut)}</Text>
+        </>
+      ) : (
+        children
+      )}
     </Text>
   );
 }

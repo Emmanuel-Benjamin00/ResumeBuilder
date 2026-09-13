@@ -18,6 +18,7 @@ import {
   genSectionId,
   normalizeOrder,
   sectionLabel,
+  SECTION_LABELS,
 } from "../components/resume/resumeOrder";
 import {
   defaultFields,
@@ -107,6 +108,7 @@ const initialData = {
   // Multiple summary variants; only `selectedSummary` is rendered into the PDF.
   summaries: [initialSummary],
   selectedSummary: initialSummary.id,
+  competencies: [emptySkill()], // same { label, value } rows as skills
   skills: [emptySkill()],
   experience: [emptyExperience()],
   projects: [emptyProject()],
@@ -115,6 +117,7 @@ const initialData = {
   customSections: [],
   sectionOrder: [...BUILTIN_SECTIONS],
   disabledSections: [], // section keys hidden from the PDF
+  sectionTitles: {}, // built-in section key → user's own heading (blank = default)
   templateId: DEFAULT_TEMPLATE_ID, // visual PDF layout; per-resume, switchable
   settings: { ...DEFAULT_SETTINGS }, // PDF layout: margins, fonts, spacing
   notes: "", // private scratchpad — never rendered into the PDF
@@ -133,6 +136,10 @@ function hydrate(raw) {
       : { date: "", ...c }
   );
   if (!Array.isArray(data.disabledSections)) data.disabledSections = [];
+  if (!data.sectionTitles || typeof data.sectionTitles !== "object")
+    data.sectionTitles = {};
+  if (!Array.isArray(data.competencies) || !data.competencies.length)
+    data.competencies = [emptySkill()];
   // summary: old single string → list of selectable variants. Read from `raw`
   // so the default `summaries` merged in from initialData never masks a legacy
   // string saved before this feature existed.
@@ -199,7 +206,7 @@ function isBlankResume(r) {
   if (Object.values(p).some((v) => v && String(v).trim())) return false;
   if ((r.summaries || []).some((s) => s.text && s.text.trim())) return false;
   if (
-    (r.skills || []).some(
+    [...(r.skills || []), ...(r.competencies || [])].some(
       (s) => (s.value && s.value.trim()) || (s.label && s.label.trim())
     )
   )
@@ -458,6 +465,22 @@ export default function ResumeBuilder({ theme = "dark", onToggleTheme }) {
 
   const setField = (field, value) =>
     setData((d) => ({ ...d, [field]: value }));
+
+  const setSectionTitle = (key, value) =>
+    setData((d) => ({
+      ...d,
+      sectionTitles: { ...(d.sectionTitles || {}), [key]: value },
+    }));
+
+  // Card title + heading input for a renameable built-in section.
+  const cardTitle = (key) => sectionLabel(key, [], data.sectionTitles);
+  const headingInput = (key) => (
+    <SectionHeadingInput
+      value={(data.sectionTitles && data.sectionTitles[key]) || ""}
+      placeholder={SECTION_LABELS[key]}
+      onChange={(v) => setSectionTitle(key, v)}
+    />
+  );
 
   /* ── PDF layout settings ── */
   const setSetting = (key, value) =>
@@ -807,6 +830,7 @@ export default function ResumeBuilder({ theme = "dark", onToggleTheme }) {
           <SectionArranger
             order={normalizeOrder(data)}
             customSections={data.customSections}
+            sectionTitles={data.sectionTitles}
             disabledSections={data.disabledSections}
             onMove={moveSection}
             onToggle={toggleSection}
@@ -831,10 +855,10 @@ export default function ResumeBuilder({ theme = "dark", onToggleTheme }) {
                 placeholder="Emmanuel Benjamin D"
               />
               <Input
-                label="Job title (optional)"
+                label="Job title (optional, comma separated)"
                 value={data.personal.title || ""}
                 onChange={(v) => setPersonal("title", v)}
-                placeholder="Senior Software Engineer"
+                placeholder="Software Engineer, Generative AI & LLM Applications"
               />
               <Input
                 label="Location"
@@ -876,7 +900,8 @@ export default function ResumeBuilder({ theme = "dark", onToggleTheme }) {
           </CollapsibleCard>
 
           {/* ── Summary ── */}
-          <CollapsibleCard title="Professional Summary">
+          <CollapsibleCard title={cardTitle("summary")}>
+            {headingInput("summary")}
             <p className="rb-notes-hint">
               Keep several summary variants — e.g. tailored to different roles —
               and pick the one shown on your resume.
@@ -925,8 +950,50 @@ export default function ResumeBuilder({ theme = "dark", onToggleTheme }) {
             <AddBtn label="Add summary variant" onClick={addSummary} />
           </CollapsibleCard>
 
+          {/* ── Core Competencies ── */}
+          <CollapsibleCard title={cardTitle("competencies")}>
+            {headingInput("competencies")}
+            {data.competencies.map((s, i) => (
+              <div className={`rb-row ${s.disabled ? "rb-item-off" : ""}`} key={i}>
+                <div className="rb-grid rb-grid-2 rb-flex1">
+                  <Input
+                    label="Area"
+                    value={s.label}
+                    onChange={(v) => setListItem("competencies", i, "label", v)}
+                    placeholder="AI Engineering"
+                  />
+                  <Input
+                    label="Competencies (comma separated)"
+                    value={s.value}
+                    onChange={(v) => setListItem("competencies", i, "value", v)}
+                    placeholder="Generative AI, LLM Applications, RAG…"
+                  />
+                </div>
+                <MoveButtons
+                  onUp={() => moveListItem("competencies", i, i - 1)}
+                  onDown={() => moveListItem("competencies", i, i + 1)}
+                  disableUp={i === 0}
+                  disableDown={i === data.competencies.length - 1}
+                />
+                <ShowToggle
+                  checked={!s.disabled}
+                  onChange={(on) => setListItem("competencies", i, "disabled", !on)}
+                />
+                <RemoveBtn
+                  onClick={() => removeItem("competencies", i)}
+                  disabled={data.competencies.length === 1}
+                />
+              </div>
+            ))}
+            <AddBtn
+              label="Add competency area"
+              onClick={() => addItem("competencies", emptySkill)}
+            />
+          </CollapsibleCard>
+
           {/* ── Skills ── */}
-          <CollapsibleCard title="Technical Skills">
+          <CollapsibleCard title={cardTitle("skills")}>
+            {headingInput("skills")}
             {data.skills.map((s, i) => (
               <div className={`rb-row ${s.disabled ? "rb-item-off" : ""}`} key={i}>
                 <div className="rb-grid rb-grid-2 rb-flex1">
@@ -963,7 +1030,8 @@ export default function ResumeBuilder({ theme = "dark", onToggleTheme }) {
           </CollapsibleCard>
 
           {/* ── Experience ── */}
-          <CollapsibleCard title="Experience">
+          <CollapsibleCard title={cardTitle("experience")}>
+            {headingInput("experience")}
             {data.experience.map((e, i) => (
               <div
                 className={`rb-item ${e.disabled ? "rb-item-off" : ""}`}
@@ -1034,7 +1102,8 @@ export default function ResumeBuilder({ theme = "dark", onToggleTheme }) {
           </CollapsibleCard>
 
           {/* ── Projects ── */}
-          <CollapsibleCard title="Projects">
+          <CollapsibleCard title={cardTitle("projects")}>
+            {headingInput("projects")}
             {data.projects.map((p, i) => (
               <div
                 className={`rb-item ${p.disabled ? "rb-item-off" : ""}`}
@@ -1088,7 +1157,8 @@ export default function ResumeBuilder({ theme = "dark", onToggleTheme }) {
           </CollapsibleCard>
 
           {/* ── Education ── */}
-          <CollapsibleCard title="Education">
+          <CollapsibleCard title={cardTitle("education")}>
+            {headingInput("education")}
             {data.education.map((e, i) => (
               <div
                 className={`rb-item ${e.disabled ? "rb-item-off" : ""}`}
@@ -1150,7 +1220,8 @@ export default function ResumeBuilder({ theme = "dark", onToggleTheme }) {
           </CollapsibleCard>
 
           {/* ── Certifications ── */}
-          <CollapsibleCard title="Certifications & Training">
+          <CollapsibleCard title={cardTitle("certifications")}>
+            {headingInput("certifications")}
             {data.certifications.map((c, i) => (
               <div className={`rb-row ${c.disabled ? "rb-item-off" : ""}`} key={i}>
                 <div className="rb-flex1">
@@ -1659,7 +1730,7 @@ SyncBar.propTypes = {
 };
 
 /* ── Drag-and-drop section reordering + show/hide ── */
-function SectionArranger({ order, customSections, disabledSections, onMove, onToggle }) {
+function SectionArranger({ order, customSections, sectionTitles, disabledSections, onMove, onToggle }) {
   const [dragIndex, setDragIndex] = useState(null);
   const [overIndex, setOverIndex] = useState(null);
   const hidden = new Set(disabledSections || []);
@@ -1702,7 +1773,7 @@ function SectionArranger({ order, customSections, disabledSections, onMove, onTo
                 ⠿
               </span>
               <span className="rb-arrange-label">
-                {sectionLabel(key, customSections)}
+                {sectionLabel(key, customSections, sectionTitles)}
               </span>
               <ShowToggle checked={!off} onChange={() => onToggle(key)} />
               <span className="rb-arrange-btns">
@@ -1736,8 +1807,28 @@ function SectionArranger({ order, customSections, disabledSections, onMove, onTo
 SectionArranger.propTypes = {
   order: PropTypes.arrayOf(PropTypes.string).isRequired,
   customSections: PropTypes.array,
+  sectionTitles: PropTypes.object,
   disabledSections: PropTypes.array,
   onMove: PropTypes.func.isRequired,
   onToggle: PropTypes.func.isRequired,
 };
 
+/* Rename a built-in section's heading; blank keeps the template default. */
+function SectionHeadingInput({ value, placeholder, onChange }) {
+  return (
+    <div className="rb-heading-input">
+      <Input
+        label="Section heading (leave blank for default)"
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+      />
+    </div>
+  );
+}
+
+SectionHeadingInput.propTypes = {
+  value: PropTypes.string.isRequired,
+  placeholder: PropTypes.string,
+  onChange: PropTypes.func.isRequired,
+};

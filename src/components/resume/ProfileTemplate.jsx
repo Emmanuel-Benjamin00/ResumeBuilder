@@ -16,7 +16,10 @@ import {
   isFilled,
   enabled,
   resolveSummary,
+  sectionTitle,
   splitLines,
+  dotList,
+  pipeList,
   SUBHEADING_RE,
   PASTED_MARKER_RE,
   emphasisStyle,
@@ -370,6 +373,7 @@ function renderFields(fields, item, styles) {
 export default function ProfileTemplate({ data }) {
   const {
     personal = {},
+    competencies: allCompetencies,
     skills: allSkills,
     experience: allExperience,
     projects: allProjects,
@@ -383,24 +387,20 @@ export default function ProfileTemplate({ data }) {
   const styles = makeStyles(settings);
   const summary = resolveSummary(data);
 
+  const competencies = (allCompetencies || [])
+    .filter(enabled)
+    .map((r) => ({ ...r, value: dotList(r.value) }));
   const skills = (allSkills || []).filter(enabled);
   const experience = (allExperience || []).filter(enabled);
   const projects = (allProjects || []).filter(enabled);
   const education = (allEducation || []).filter(enabled);
   const certifications = (allCertifications || []).filter(enabled);
 
-  const nodes = {
-    summary: isFilled(summary) ? (
-      <>
-        <ProfileHeading title="Profile" />
-        <Text style={styles.summary}>{summary}</Text>
-      </>
-    ) : null,
-
-    skills: skills.some((s) => isFilled(s.value)) ? (
+  const labelBlock = (title, rows) =>
+    rows.some((s) => isFilled(s.value)) ? (
       <View style={styles.skillsBox}>
-        <Text style={styles.skillsTitle}>Skills</Text>
-        {skills
+        <Text style={styles.skillsTitle}>{title}</Text>
+        {rows
           .filter((s) => isFilled(s.value))
           .map((s, i) => (
             <View key={i} style={styles.skillBulletRow} wrap={false}>
@@ -418,13 +418,24 @@ export default function ProfileTemplate({ data }) {
             </View>
           ))}
       </View>
+    ) : null;
+
+  const nodes = {
+    summary: isFilled(summary) ? (
+      <>
+        <ProfileHeading title={sectionTitle(data, "summary", "Profile")} />
+        <Text style={styles.summary}>{summary}</Text>
+      </>
     ) : null,
+
+    competencies: labelBlock(sectionTitle(data, "competencies", "Competencies"), competencies),
+    skills: labelBlock(sectionTitle(data, "skills", "Skills"), skills),
 
     experience: experience.some(
       (e) => isFilled(e.company) || isFilled(e.role) || splitLines(e.bullets).length
     ) ? (
       <>
-        <ProfileHeading title="Experience" />
+        <ProfileHeading title={sectionTitle(data, "experience", "Experience")} />
         {experience.map((e, i) => {
           const lines = splitLines(e.bullets);
           if (!isFilled(e.company) && !isFilled(e.role) && !lines.length)
@@ -453,7 +464,7 @@ export default function ProfileTemplate({ data }) {
       (p) => isFilled(p.name) || splitLines(p.bullets).length
     ) ? (
       <>
-        <ProfileHeading title="Projects" />
+        <ProfileHeading title={sectionTitle(data, "projects", "Projects")} />
         {projects.map((p, i) => {
           const lines = splitLines(p.bullets);
           if (!isFilled(p.name) && !lines.length) return null;
@@ -478,7 +489,7 @@ export default function ProfileTemplate({ data }) {
       (e) => isFilled(e.school) || isFilled(e.degree)
     ) ? (
       <>
-        <ProfileHeading title="Education" />
+        <ProfileHeading title={sectionTitle(data, "education", "Education")} />
         {education.map((e, i) => {
           if (!isFilled(e.school) && !isFilled(e.degree)) return null;
           return (
@@ -502,7 +513,7 @@ export default function ProfileTemplate({ data }) {
 
     certifications: certifications.filter((c) => isFilled(c.text)).length > 0 ? (
       <>
-        <ProfileHeading title="Certifications" />
+        <ProfileHeading title={sectionTitle(data, "certifications", "Certifications")} />
         {certifications
           .filter((c) => isFilled(c.text))
           .map((c, i) => (
@@ -532,7 +543,7 @@ export default function ProfileTemplate({ data }) {
           <View style={styles.header}>
             <Text style={styles.name}>{personal.name || "Your Name"}</Text>
             {isFilled(personal.title) ? (
-              <Text style={styles.jobTitle}>{personal.title}</Text>
+              <Text style={styles.jobTitle}>{pipeList(personal.title)}</Text>
             ) : null}
             <ProfileContact personal={personal} />
             <View style={styles.headerRule} />
