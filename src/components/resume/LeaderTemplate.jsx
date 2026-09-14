@@ -30,7 +30,12 @@ import {
   renderCustomSection,
 } from "./pdfShared";
 
-/* Visual match for the Nireen PDF:
+/* The Lato files in public/fonts have their "liga" GSUB feature renamed so
+ * no ligatures are applied: ligature glyphs (ft, ti, fi, ffi) are dropped by
+ * many ATS text extractors ("Software" -> "Sofware"). Keep that if you
+ * replace the fonts.
+ *
+ * Visual match for the Nireen PDF:
  * centered letter-spaced caps name, gray title + "·" contact lines,
  * spaced-caps section titles over a thin gray rule, label-column skills,
  * "Company — Role" with gray right-aligned location · dates,
@@ -76,7 +81,7 @@ function makeStyles(s) {
       fontWeight: "bold",
       fontSize: s.nameSize - 2,
       textTransform: "uppercase",
-      letterSpacing: 2,
+      letterSpacing: 0.8,
       lineHeight: 1.2,
       marginBottom: 4,
       textAlign: "center",
@@ -95,10 +100,12 @@ function makeStyles(s) {
     link: { color: C.muted, textDecoration: "none" },
     sep: { color: C.muted },
     section: { marginTop: s.sectionGap },
+    // Keep letterSpacing small: wider gaps make ATS parsers read each
+    // letter as a word ("P R O F E S S I O N A L").
     sectionTitle: {
       fontWeight: "bold",
-      fontSize: base,
-      letterSpacing: 2,
+      fontSize: base + 0.5,
+      letterSpacing: 0.6,
       textTransform: "uppercase",
     },
     rule: {
