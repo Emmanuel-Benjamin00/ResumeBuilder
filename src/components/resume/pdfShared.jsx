@@ -163,6 +163,24 @@ export function ParaLines({ lines }) {
   );
 }
 
+/* Clickable "Live Demo · GitHub" labels for a project's title line. Rendered
+ * inside the title <Text>; each template supplies its own `projectLink` style. */
+export function ProjectLinks({ project, sep = "  ·  " }) {
+  const styles = useStyles();
+  const links = [
+    { label: "Live Demo", url: project.liveUrl },
+    { label: "GitHub", url: project.repoUrl },
+  ].filter((l) => isFilled(l.url));
+  return links.map((l) => (
+    <Text key={l.label}>
+      {sep}
+      <Link src={normalizeUrl(l.url)} style={styles.projectLink}>
+        {l.label}
+      </Link>
+    </Text>
+  ));
+}
+
 export function SectionHeading({ title }) {
   const styles = useStyles();
   return (
@@ -368,6 +386,13 @@ Bullet.propTypes = { children: PropTypes.node };
 SubHeading.propTypes = { children: PropTypes.node };
 BulletLines.propTypes = { lines: PropTypes.arrayOf(PropTypes.string).isRequired };
 ParaLines.propTypes = { lines: PropTypes.arrayOf(PropTypes.string).isRequired };
+ProjectLinks.propTypes = {
+  project: PropTypes.shape({
+    liveUrl: PropTypes.string,
+    repoUrl: PropTypes.string,
+  }).isRequired,
+  sep: PropTypes.string,
+};
 SectionHeading.propTypes = { title: PropTypes.string.isRequired };
 ContactLine.propTypes = {
   personal: personalShape.isRequired,

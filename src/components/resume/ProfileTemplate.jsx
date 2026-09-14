@@ -26,6 +26,7 @@ import {
   fieldDisplay,
   normalizeUrl,
   prettyUrl,
+  ProjectLinks,
 } from "./pdfShared";
 
 Font.registerHyphenationCallback((word) => [word]);
@@ -188,6 +189,12 @@ function makeStyles(s) {
     certText: { fontFamily: "Helvetica-Bold", fontSize: base, flex: 1 },
     projectTitle: { fontFamily: "Helvetica-Bold", fontSize: base + 0.5 },
     projectTech: { fontFamily: "Helvetica-Oblique", fontSize: base, color: C.muted },
+    projectLink: {
+      fontFamily: "Helvetica",
+      fontSize: base,
+      color: C.link,
+      textDecoration: "underline",
+    },
     bulletRow: { flexDirection: "row", marginTop: 3, paddingLeft: 2 },
     bulletDot: { width: 12, fontSize: base },
     bulletText: { flex: 1, fontSize: base, textAlign: "justify" },
@@ -476,6 +483,7 @@ export default function ProfileTemplate({ data }) {
                   {isFilled(p.tech) ? (
                     <Text style={styles.projectTech}>{`  —  ${p.tech}`}</Text>
                   ) : null}
+                  <ProjectLinks project={p} />
                 </Text>
               </View>
               <ParaLines lines={lines} />

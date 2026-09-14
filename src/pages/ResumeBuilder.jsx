@@ -71,7 +71,13 @@ const emptyExperience = () => ({
   dates: "",
   bullets: "",
 });
-const emptyProject = () => ({ name: "", tech: "", bullets: "" });
+const emptyProject = () => ({
+  name: "",
+  tech: "",
+  liveUrl: "",
+  repoUrl: "",
+  bullets: "",
+});
 const emptyEducation = () => ({
   school: "",
   degree: "",
@@ -217,7 +223,12 @@ function isBlankResume(r) {
     )
   )
     return false;
-  if ((r.projects || []).some((x) => x.name || x.tech || x.bullets)) return false;
+  if (
+    (r.projects || []).some(
+      (x) => x.name || x.tech || x.bullets || x.liveUrl || x.repoUrl
+    )
+  )
+    return false;
   if (
     (r.education || []).some((e) => e.school || e.degree || e.location || e.dates)
   )
@@ -1142,6 +1153,18 @@ export default function ResumeBuilder({ theme = "dark", onToggleTheme }) {
                     value={p.tech}
                     onChange={(v) => setListItem("projects", i, "tech", v)}
                     placeholder="React, Express.js, MySQL"
+                  />
+                  <Input
+                    label="Live URL (shows as “Live Demo”)"
+                    value={p.liveUrl || ""}
+                    onChange={(v) => setListItem("projects", i, "liveUrl", v)}
+                    placeholder="my-app.azurestaticapps.net"
+                  />
+                  <Input
+                    label="GitHub URL (shows as “GitHub”)"
+                    value={p.repoUrl || ""}
+                    onChange={(v) => setListItem("projects", i, "repoUrl", v)}
+                    placeholder="github.com/you/repo"
                   />
                 </div>
                 <Textarea

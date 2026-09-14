@@ -13,6 +13,7 @@ import {
   pipeList,
   Bullet,
   BulletLines,
+  ProjectLinks,
   SectionHeading,
   ContactLine,
   renderCustomSection,
@@ -104,6 +105,12 @@ function makeStyles(s) {
     skillValue: { fontSize: base, flex: 1 },
     projectTitleRow: { flexDirection: "row" },
     projectTech: { fontFamily: "Helvetica-Oblique", fontSize: base },
+    projectLink: {
+      fontFamily: "Helvetica",
+      fontSize: base,
+      color: "#000000",
+      textDecoration: "underline",
+    },
     fieldRow: {
       flexDirection: "row",
       justifyContent: "space-between",
@@ -219,6 +226,7 @@ export default function ClassicTemplate({ data }) {
                   {isFilled(p.tech) && (
                     <Text style={styles.projectTech}>{"  |  " + p.tech}</Text>
                   )}
+                  <ProjectLinks project={p} sep="  |  " />
                 </Text>
               </View>
               <BulletLines lines={bullets} />

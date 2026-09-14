@@ -26,6 +26,7 @@ import {
   personalShape,
   Bullet,
   BulletLines,
+  ProjectLinks,
   SectionHeading,
   renderCustomSection,
 } from "./pdfShared";
@@ -129,6 +130,12 @@ function makeStyles(s) {
     projectTitle: { fontSize: base },
     entryRight: { fontSize: base - 1, color: C.muted, paddingTop: 0.5 },
     projectTech: { fontStyle: "italic", color: C.muted },
+    projectLink: {
+      fontWeight: "normal",
+      fontStyle: "normal",
+      color: C.text,
+      textDecoration: "underline",
+    },
     bulletRow: { flexDirection: "row", marginTop: 2.5, paddingLeft: 2 },
     bulletDot: { width: 10, fontSize: base, color: C.text },
     bulletText: { flex: 1, fontSize: base },
@@ -304,6 +311,7 @@ export default function LeaderTemplate({ data }) {
                   {isFilled(p.tech) ? (
                     <Text style={styles.projectTech}>{` — ${p.tech}`}</Text>
                   ) : null}
+                  <ProjectLinks project={p} />
                 </Text>
               </View>
               <BulletLines lines={bullets} />

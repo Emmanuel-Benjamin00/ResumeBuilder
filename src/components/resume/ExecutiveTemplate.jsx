@@ -26,6 +26,7 @@ import {
   fieldDisplay,
   prettyUrl,
   normalizeUrl,
+  ProjectLinks,
 } from "./pdfShared";
 
 Font.registerHyphenationCallback((word) => [word]);
@@ -186,6 +187,12 @@ function makeStyles(s) {
       color: C.text,
     },
     projectTech: { fontFamily: "Helvetica-Oblique", fontSize: base },
+    projectLink: {
+      fontFamily: "Helvetica",
+      fontSize: base,
+      color: C.link,
+      textDecoration: "underline",
+    },
     fieldRow: {
       flexDirection: "row",
       justifyContent: "space-between",
@@ -483,6 +490,7 @@ export default function ExecutiveTemplate({ data }) {
                   {isFilled(p.tech) ? (
                     <Text style={styles.projectTech}>{`  |  ${p.tech}`}</Text>
                   ) : null}
+                  <ProjectLinks project={p} sep="  |  " />
                 </Text>
               </View>
               <BulletLines lines={bullets} />
