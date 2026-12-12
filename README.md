@@ -57,9 +57,10 @@ saves to this device only.
 3. Create a **Firestore** database.
 4. Copy your web app config into `.env` (see `.env.example`). Use the **same**
    values as the portfolio app to share data.
-5. Set the owner email in [`src/common/firebase.js`](src/common/firebase.js)
-   (`OWNER_EMAIL`) — this is the only account that can see the admin list and
-   upload the public resume file.
+5. Set `VITE_OWNER_UID` in `.env` to the admin account's Firebase user ID
+   (**Authentication → Users → User UID**; sign in once first) — this is the
+   only account that can see the admin list and upload the public resume file.
+   A UID is used instead of an email so no email appears in the site's code.
 
 ### Firestore security rules
 
@@ -73,14 +74,14 @@ service cloud.firestore {
     match /resumes/{uid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
       allow read: if request.auth != null
-        && request.auth.token.email == "<your-owner-email>";
+        && request.auth.uid == "<your-owner-uid>";
     }
 
     // Public resume file: anyone can read; only the owner can write.
     match /public/{docId} {
       allow read: if true;
       allow write: if request.auth != null
-        && request.auth.token.email == "<your-owner-email>";
+        && request.auth.uid == "<your-owner-uid>";
     }
   }
 }

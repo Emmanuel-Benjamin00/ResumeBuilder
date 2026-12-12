@@ -46,10 +46,13 @@ export const isConfigured = Boolean(
 
 // Only this account may upload / replace the public resume file AND view the
 // admin list of everyone's resumes. No other account is ever an admin.
-export const OWNER_EMAIL = import.meta.env.VITE_OWNER_EMAIL || "";
+// Identified by Firebase user ID (UID), not email, so no email address ends up
+// in the public JS bundle. Find it in Firebase → Authentication → Users.
+export const OWNER_UID = import.meta.env.VITE_OWNER_UID || "";
 
 // True only for the single admin account above.
-export const isAdmin = (user) => Boolean(user && user.email === OWNER_EMAIL);
+export const isAdmin = (user) =>
+  Boolean(OWNER_UID && user && user.uid === OWNER_UID);
 
 let auth = null;
 let db = null;
@@ -106,7 +109,7 @@ export async function saveResume(user, data) {
 }
 
 // Admin-only: read every user's resume. Requires the Firestore rule that
-// grants read access to the OWNER_EMAIL account (see the module header notes).
+// grants read access to the OWNER_UID account (see the module header notes).
 // Returns [{ uid, email, displayName, updatedAt, data }], newest first.
 export async function listResumes() {
   if (!db) return [];
@@ -138,7 +141,7 @@ export async function listResumes() {
  *   match /public/{docId} {
  *     allow read: if true;
  *     allow write: if request.auth != null
- *       && request.auth.token.email == "<your-owner-email>";
+ *       && request.auth.uid == "<your-owner-uid>";
  *   }
  */
 const RESUME_DOC = ["public", "resume"];
